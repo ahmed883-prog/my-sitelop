@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مطعمنا | الطلبات والكاشير</title>
+<style>
+:root{--dark:#3b1f5c;--dark-d:#24123a;--mint:#fff4e6;--pill:#ffd9b3;--yellow:#ffb703;--text:#2b1d33;--muted:#7a6a85;--card-shadow:0 6px 18px rgba(59,31,92,.12);--ease:cubic-bezier(.2,.8,.2,1);--new:#e0457b;--ready:#2b8a3e;--done:#9b8fa8}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--mint);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ---------- خلفية متحركة ---------- */
+.orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.orbs span{position:absolute;border-radius:50%;filter:blur(50px);opacity:.5;animation:float 16s ease-in-out infinite}
+.orbs span:nth-child(1){width:340px;height:340px;background:#ffb703;top:-90px;right:-70px}
+.orbs span:nth-child(2){width:280px;height:280px;background:#b68ee0;bottom:8%;left:-90px;animation-delay:-5s}
+.orbs span:nth-child(3){width:220px;height:220px;background:#ffc9a0;top:42%;right:18%;animation-delay:-9s}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(34px,-44px) scale(1.1)}}
+
+/* ---------- الأزرار المشتركة ---------- */
+.ghost{background:transparent;color:#fff;border:1px solid #ffffff77;border-radius:20px;padding:6px 12px;font-weight:bold;cursor:pointer;font-size:.9rem;transition:background .25s,transform .2s var(--ease);white-space:nowrap}
+.ghost:hover{background:#ffffff26;transform:translateY(-2px)}
+.actions{display:flex;align-items:center;gap:8px;flex-shrink:0;margin-inline-start:auto}
+.top{max-width:1150px;margin:auto;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 10px}
+.top-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.logo{font-weight:900;font-size:1.25rem;color:var(--yellow);white-space:nowrap;animation:pop .6s var(--ease) .2s both}
+header{background:rgba(59,31,92,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 6px 20px rgba(36,18,58,.25)}
+
+/* ---------- اختيار الترابيزة ---------- */
+#tableScreen{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 20% 10%,#7a4fb0,var(--dark) 60%,var(--dark-d));color:#fff;overflow-y:auto;padding:24px 16px 40px;animation:fadeIn .5s var(--ease) both}
+#tableScreen.leaving{animation:slideUp .4s var(--ease) forwards}
+.tbl-top{display:flex;justify-content:flex-end;max-width:620px;margin:0 auto}
+.tbl-box{max-width:620px;margin:20px auto 0;text-align:center}
+.tbl-icon{font-size:3.4rem;display:inline-block;animation:drift 3.2s ease-in-out infinite}
+.tbl-box h1{font-size:1.8rem;margin:10px 0 6px;background:linear-gradient(90deg,#fff,#ffe0c2,#fff);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:fadeUp .7s var(--ease) both,shimmer 3.5s linear infinite .7s}
+.tbl-box .sub{color:#ffe0c2;font-size:.95rem;margin-bottom:24px;animation:fadeUp .7s .1s var(--ease) both}
+.tbl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:12px}
+.tbl-btn{aspect-ratio:1;border-radius:50%;border:2px solid #ffffff55;background:#ffffff14;color:#fff;font-size:1.15rem;font-weight:800;cursor:pointer;animation:pop .55s cubic-bezier(.2,.9,.3,1.3) both;transition:transform .2s var(--ease),background .25s,border-color .25s,box-shadow .25s}
+.tbl-btn:hover,.tbl-btn:focus-visible{background:var(--yellow);border-color:var(--yellow);color:var(--text);transform:scale(1.12);box-shadow:0 0 0 6px rgba(255,183,3,.25);outline:none}
+.tbl-btn:active{transform:scale(.92)}
+
+/* ---------- المنيو ---------- */
+#app{animation:fadeUp .7s var(--ease) both}
+.cart-pill{background:var(--yellow);color:var(--text);border:none;border-radius:20px;padding:7px 14px;font-weight:bold;cursor:pointer;font-size:.95rem;transition:transform .2s var(--ease)}
+.cart-pill:hover{transform:translateY(-2px)}
+.cart-pill.bump{animation:bump .5s var(--ease)}
+.table-badge{background:#ffffff1f;color:#fff;border:none;border-radius:20px;padding:6px 12px;font-weight:bold;cursor:pointer;font-size:.9rem;white-space:nowrap;transition:background .25s}
+.table-badge:hover{background:#ffffff33}
+.wrap{max-width:1150px;margin:0 auto;padding:16px}
+.wrap>*{min-width:0}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;margin-bottom:4px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat-btn{border:none;background:var(--pill);color:var(--dark);padding:9px 18px;border-radius:24px;cursor:pointer;font-weight:bold;white-space:nowrap;font-size:.95rem;transition:transform .25s var(--ease),background .3s,color .3s,box-shadow .3s}
+.cat-btn:hover{transform:translateY(-2px)}
+.cat-btn:active{transform:scale(.94)}
+.cat-btn.active{background:var(--dark);color:#fff;box-shadow:0 8px 18px rgba(59,31,92,.3)}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:16px}
+.section-title{grid-column:1/-1;font-size:1.25rem;color:var(--dark);margin-top:12px;font-weight:900;display:flex;align-items:center;gap:10px;animation:fadeUp .5s var(--ease) both}
+.section-title::after{content:"";flex:1;height:3px;border-radius:3px;background:linear-gradient(to left,transparent,var(--yellow))}
+.item{background:#fff;border-radius:20px;padding:18px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:8px;opacity:0;transform:translateY(28px) scale(.98);transition:opacity .7s var(--ease),transform .7s var(--ease),box-shadow .35s}
+.item.in{opacity:1;transform:none}
+.item.in:hover{transform:translateY(-5px);box-shadow:0 18px 36px rgba(59,31,92,.2)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item h3{font-size:1.05rem;color:var(--dark)}
+.price{font-weight:900;color:var(--dark);font-size:1.05rem;white-space:nowrap;background:#ffeedd;padding:4px 11px;border-radius:12px;transition:transform .3s var(--ease)}
+.item:hover .price{transform:scale(1.06)}
+.price.na{color:var(--muted);font-weight:normal;font-size:.8rem;background:#eef1ef}
+.item p{font-size:.85rem;color:var(--muted);line-height:1.5}
+.add{align-self:flex-start;position:relative;overflow:hidden;background:var(--pill);color:var(--dark);border:none;padding:9px 18px;border-radius:22px;font-weight:bold;cursor:pointer;margin-top:4px;transition:transform .2s var(--ease),background .25s,color .25s}
+.add:hover{background:var(--dark);color:#fff;transform:translateY(-2px)}
+.add:active{transform:scale(.92)}
+.add.added{animation:pop .45s var(--ease)}
+.add:disabled{background:#e2e6e3;color:#888;cursor:not-allowed}
+.fly{position:fixed;z-index:70;pointer-events:none;font-weight:900;color:var(--dark);background:var(--yellow);border-radius:14px;padding:2px 9px;transform:translate(-50%,-100%);animation:flyUp .85s var(--ease) forwards}
+@keyframes flyUp{0%{opacity:0;transform:translate(-50%,-80%) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-190%) scale(1.25)}}
+
+/* ---------- السلة ---------- */
+.cart-end{max-width:1150px;margin:18px auto 44px;padding:0 16px}
+.cart-card{background:#fff;border-radius:26px;padding:22px;box-shadow:var(--card-shadow);text-align:center;position:relative;overflow:hidden}
+.cart-card::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,183,3,.2),transparent 70%);transform:translateX(-100%);animation:sweep 4.5s ease-in-out infinite;pointer-events:none}
+.submit{position:relative;overflow:hidden;width:100%;max-width:520px;background:var(--yellow);color:var(--text);border:none;padding:16px;border-radius:28px;font-size:1.05rem;font-weight:900;cursor:pointer;transition:transform .2s var(--ease),filter .3s,box-shadow .3s;box-shadow:0 6px 14px rgba(255,183,3,.3)}
+.submit::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:shine 2.8s ease-in-out infinite}
+.submit:hover{transform:translateY(-3px);filter:brightness(1.03)}
+.submit:active{transform:scale(.96)}
+.submit.ready{animation:glow 1.9s ease-in-out infinite}
+.msg{margin:12px auto 0;max-width:520px;padding:10px;border-radius:12px;font-size:.92rem;background:#fde8e8;color:#b3121a;animation:fadeUp .4s var(--ease) both}
+.msg:empty{display:none}
+
+/* ---------- قفل الكاشير ---------- */
+#gate{position:fixed;inset:0;background:var(--dark);display:flex;align-items:center;justify-content:center;z-index:90;padding:20px;animation:fadeIn .3s ease both}
+#gate .box{background:#fff;padding:26px 22px;border-radius:22px;width:100%;max-width:320px;text-align:center;color:var(--text);animation:pop .5s var(--ease) both}
+#gate h3{color:var(--dark);margin:6px 0}
+#gate .sub{color:var(--muted);font-size:.9rem}
+#gate input{width:100%;padding:12px;font-size:1.3rem;text-align:center;border:1px solid #e6d9ef;border-radius:12px;margin:14px 0 10px;letter-spacing:6px;outline:none;transition:border-color .2s,box-shadow .2s}
+#gate input:focus{border-color:var(--dark);box-shadow:0 0 0 3px #3b1f5c22}
+#gate button{width:100%;background:var(--dark);color:#fff;border:none;padding:11px;border-radius:24px;font-weight:bold;cursor:pointer;font-size:1rem;transition:transform .2s var(--ease)}
+#gate button:hover{transform:translateY(-2px)}
+#gate .back{background:transparent;color:var(--muted);margin-top:8px;font-weight:normal}
+#gate .err{color:#b3121a;font-size:.9rem;min-height:1.3em;margin-top:8px}
+
+/* ---------- الكاشير ---------- */
+#cashierView{animation:fadeUp .6s var(--ease) both}
+.c-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;max-width:1150px;margin:16px auto 0;padding:0 16px}
+.stat{background:#fff;border-radius:18px;padding:14px;box-shadow:var(--card-shadow);border-top:4px solid var(--yellow);animation:fadeUp .5s var(--ease) both}
+.stat span{display:block;font-size:.85rem;color:var(--muted)}
+.stat b{font-size:1.5rem;color:var(--dark);display:inline-block;transition:transform .3s var(--ease)}
+.stat b.tick{animation:bump .5s var(--ease)}
+.filters{display:flex;gap:8px;max-width:1150px;margin:16px auto 0;padding:0 16px;flex-wrap:wrap}
+.filter-btn{border:2px solid var(--dark);background:#fff;color:var(--dark);padding:7px 16px;border-radius:20px;cursor:pointer;font-weight:bold;transition:transform .2s var(--ease),background .25s,color .25s}
+.filter-btn:hover{transform:translateY(-2px)}
+.filter-btn.active{background:var(--dark);color:#fff}
+.orders{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;max-width:1150px;margin:16px auto 0;padding:0 16px 40px}
+.card{background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--card-shadow);border-top:6px solid #b9aec4;animation:fadeUp .5s var(--ease) both;transition:transform .25s var(--ease),box-shadow .25s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(59,31,92,.16)}
+.card.new{border-color:var(--new)}
+.card.preparing{border-color:var(--yellow)}
+.card.ready{border-color:var(--ready)}
+.card.done{border-color:var(--done);opacity:.6}
+.card-head{display:flex;justify-content:space-between;align-items:center;font-weight:900;color:var(--dark)}
+.badge{font-size:.75rem;padding:3px 11px;border-radius:12px;background:#f3eef8;color:var(--dark)}
+.meta{font-size:.88rem;color:var(--muted);line-height:1.7}
+.items{border-top:1px dashed #d8cde3;border-bottom:1px dashed #d8cde3;padding:8px 0;font-size:.93rem}
+.items div{display:flex;justify-content:space-between;padding:3px 0;gap:8px}
+.total{font-size:1.1rem;font-weight:900;color:var(--dark)}
+.card-actions{display:flex;gap:6px;flex-wrap:wrap}
+.card-actions button{flex:1;border:none;padding:9px;border-radius:20px;cursor:pointer;color:#fff;font-size:.86rem;font-weight:bold;transition:transform .2s var(--ease),filter .2s}
+.card-actions button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.card-actions button:active{transform:scale(.95)}
+.b-prep{background:#f0a500;color:var(--text)!important}
+.b-ready{background:var(--ready)}
+.b-done{background:var(--dark)}
+.b-del{background:#c2255c}
+.empty{text-align:center;color:var(--muted);padding:40px;grid-column:1/-1;animation:fadeUp .5s var(--ease) both}
+.live{font-size:.8rem;color:#c8ffd4;margin-inline-start:8px}
+
+/* ---------- نجاح الطلب ---------- */
+#success{position:fixed;inset:0;background:rgba(59,31,92,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px;animation:fadeIn .3s ease both}
+#success .card{background:#fff;border-radius:26px;padding:30px 26px;text-align:center;max-width:330px;width:100%;animation:pop .6s var(--ease) both;position:relative;z-index:2}
+#success h3{color:var(--dark);margin:12px 0 6px;font-size:1.3rem}
+#success p{color:var(--muted);font-size:.95rem}
+#success button{margin-top:16px;background:var(--dark);color:#fff;border:none;padding:11px 28px;border-radius:24px;font-weight:bold;cursor:pointer;transition:transform .2s var(--ease)}
+#success button:hover{transform:translateY(-2px)}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:80}
+#confetti i{position:absolute;top:-24px;width:10px;height:14px;border-radius:3px;animation:confFall linear forwards}
+.check circle{stroke-dasharray:150;stroke-dashoffset:150;animation:draw .7s var(--ease) forwards}
+.check path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .5s .45s var(--ease) forwards}
+
+/* ---------- الحركات ---------- */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes slideUp{to{opacity:0;transform:translateY(-36px) scale(.98)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.07);opacity:1}100%{transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.25)}70%{transform:scale(.95)}100%{transform:scale(1)}}
+@keyframes drift{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(6deg)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes shimmer{to{background-position:200% center}}
+@keyframes shine{0%{left:-60%}60%,100%{left:130%}}
+@keyframes sweep{0%{transform:translateX(-100%)}60%,100%{transform:translateX(100%)}}
+@keyframes glow{0%,100%{box-shadow:0 6px 14px rgba(255,183,3,.3)}50%{box-shadow:0 12px 32px rgba(255,183,3,.75)}}
+@keyframes confFall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+
+/* ---------- الموبايل ---------- */
+@media(max-width:480px){
+  .top{padding:10px 12px}
+  .logo{font-size:1rem}
+  .ghost{padding:5px 10px;font-size:.85rem}
+  .wrap{padding:12px}
+  .menu{grid-template-columns:1fr}
+  .tbl-grid{grid-template-columns:repeat(4,1fr)}
+  .orders{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .item{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<div class="orbs"><span></span><span></span><span></span></div>
+
+<!-- شاشة اختيار رقم الترابيزة -->
+<section id="tableScreen">
+  <div class="tbl-top">
+    <button id="langBtnTbl" class="ghost" onclick="toggleLang()"></button>
+  </div>
+  <div class="tbl-box">
+    <div class="tbl-icon">🍽️</div>
+    <h1 data-i18n="chooseTable"></h1>
+    <p class="sub" data-i18n="chooseTableSub"></p>
+    <div class="tbl-grid" id="tableGrid"></div>
+  </div>
+</section>
+
+<!-- المنيو -->
+<div id="app" hidden>
+  <header>
+    <div class="top">
+      <div class="top-left">
+        <button id="cartPill" class="cart-pill" onclick="goCart()"><span id="barText">🛒 0</span></button>
+        <div class="logo">🍔 <span data-i18n="brand"></span></div>
+        <button id="tableBadge" class="table-badge" onclick="showTables()"></button>
+      </div>
+      <div class="actions">
+        <button class="ghost" onclick="openCashier()" data-i18n="cashierBtn"></button>
+        <button id="langBtn" class="ghost" onclick="toggleLang()"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <div class="cats" id="cats"></div>
+      <div class="menu" id="menu"></div>
+    </section>
+  </main>
+
+  <section class="cart-end" id="cartEnd">
+    <div class="cart-card">
+      <button id="submitBtn" class="submit" data-i18n="send" onclick="placeOrder()"></button>
+      <div class="msg" id="msg"></div>
+    </div>
+  </section>
+</div>
+
+<!-- الكاشير -->
+<div id="cashierView" hidden>
+  <header>
+    <div class="top">
+      <div class="top-left">
+        <div class="logo">🧾 <span data-i18n="cTitle"></span><span class="live" data-i18n="cLive"></span></div>
+      </div>
+      <div class="actions">
+        <button class="ghost" onclick="backToMenu()" data-i18n="cBack"></button>
+        <button id="langBtnC" class="ghost" onclick="toggleLang()"></button>
+      </div>
+    </div>
+  </header>
+  <section class="c-stats">
+    <div class="stat"><span data-i18n="sNew"></span><b id="cNew">0</b></div>
+    <div class="stat"><span data-i18n="sPrep"></span><b id="cPrep">0</b></div>
+    <div class="stat"><span data-i18n="sReady"></span><b id="cReady">0</b></div>
+    <div class="stat"><span data-i18n="sSales"></span><b id="cSales">0</b></div>
+  </section>
+  <div class="filters" id="filters"></div>
+  <div class="orders" id="orders"></div>
+</div>
+
+<!-- قفل الكاشير -->
+<div id="gate" hidden>
+  <form class="box" id="gateForm" autocomplete="off">
+    <div style="font-size:2rem">🔒</div>
+    <h3 data-i18n="gateTitle"></h3>
+    <p class="sub" data-i18n="gateSub"></p>
+    <input id="gatePass" type="password" inputmode="numeric">
+    <button type="submit" data-i18n="gateBtn"></button>
+    <button type="button" class="back" onclick="closeGate()" data-i18n="gateBack"></button>
+    <div class="err" id="gateErr"></div>
+  </form>
+</div>
+
+<!-- رسالة نجاح الطلب -->
+<div id="success" hidden onclick="closeSuccess()">
+  <div class="card" onclick="event.stopPropagation()">
+    <svg viewBox="0 0 52 52" width="80" height="80" class="check">
+      <circle cx="26" cy="26" r="24" fill="none" stroke="#7a4fb0" stroke-width="3"/>
+      <path d="M14 27 l8 8 l16 -16" fill="none" stroke="#7a4fb0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h3 id="successTitle"></h3>
+    <p id="successSub"></p>
+    <button onclick="closeSuccess()" data-i18n="ok"></button>
+  </div>
+</div>
+<div id="confetti"></div>
+
+<script>
+const KEY = "restaurant_orders";
+const GATE_KEY = "cashier_unlocked";
+const PASS = "152368";
+
+const CATS = {
+  pizza: {ar:"بيتزا", en:"Pizza"},
+  meals: {ar:"وجبات", en:"Meals"},
+  sides: {ar:"جانبيات", en:"Sides"},
+  deals: {ar:"عروض", en:"Deals"}
+};
+
+// price: 0 = السعر مش متحدد
+const MENU = [
+  {id:1, cat:"pizza", en:"Classic Pepperoni", ar:"بيبروني كلاسيك", den:"Classic pepperoni pizza", dar:"بيتزا بيبروني كلاسيك", price:0},
+  {id:2, cat:"pizza", en:"Pizza Supreme Chicken", ar:"بيتزا سوبريم فراخ", den:"Chicken and veggies", dar:"فراخ وخضار", price:0},
+  {id:3, cat:"pizza", en:"Pepperoni Pizza", ar:"بيتزا بيبروني", den:"Pepperoni and mozzarella", dar:"بيبروني وموتزاريلا", price:0},
+  {id:4, cat:"pizza", en:"Vegetarian Pizza", ar:"بيتزا نباتية", den:"Fresh vegetables", dar:"خضار طازة", price:0},
+  {id:5, cat:"pizza", en:"Pizza Cheese Lovers", ar:"بيتزا عشاق الجبنة", den:"Extra cheese", dar:"جبنة مضاعفة", price:0},
+  {id:6, cat:"pizza", en:"Chicken Pizza with Jalapeño", ar:"بيتزا فراخ بالجالابينو", den:"Chicken and jalapeño", dar:"فراخ وجالابينو", price:0},
+  {id:7, cat:"pizza", en:"Vegetable Pizza with Black Olives", ar:"بيتزا خضار بالزيتون الأسود", den:"Vegetables and black olives", dar:"خضار وزيتون أسود", price:0},
+  {id:8, cat:"pizza", en:"BBQ Chicken", ar:"بيتزا فراخ باربكيو", den:"BBQ chicken", dar:"فراخ باربكيو", price:0},
+  {id:9, cat:"pizza", en:"Pizza Margherita", ar:"بيتزا مارجريتا", den:"Tomato and mozzarella", dar:"طماطم وموتزاريلا", price:0},
+  {id:10, cat:"meals", en:"My Box Pro - Chicken", ar:"ماي بوكس برو - فراخ", den:"Chicken box meal", dar:"وجبة بوكس فراخ", price:0},
+  {id:11, cat:"meals", en:"Spicy Chicken Ranch", ar:"فراخ حارة بالرانش", den:"Spicy chicken with ranch", dar:"فراخ حارة مع رانش", price:0},
+  {id:12, cat:"meals", en:"Pepperoni Melts", ar:"بيبروني ميلتس", den:"Melted pepperoni sandwich", dar:"ساندوتش بيبروني مذاب", price:0},
+  {id:13, cat:"meals", en:"Spaghetti", ar:"سباجيتي", den:"Spaghetti pasta", dar:"سباجيتي", price:0},
+  {id:14, cat:"sides", en:"Potato Wedges", ar:"بطاطس ويدجز", den:"Crispy potato wedges", dar:"بطاطس ويدجز مقرمشة", price:0},
+  {id:15, cat:"sides", en:"Cheesy Bites", ar:"تشيزي بايتس", den:"Cheese bites", dar:"بايتس بالجبنة", price:0},
+  {id:16, cat:"sides", en:"Super Supreme Cheese Bite", ar:"سوبر سوبريم تشيز بايت", den:"Stuffed cheese bites", dar:"بايتس بالجبنة محشي", price:0},
+  {id:17, cat:"deals", en:"Double Deal Medium", ar:"عرض دوبل ديل وسط", den:"Double medium deal", dar:"عرض دوبل وسط", price:399},
+  {id:18, cat:"deals", en:"Sunday Offer", ar:"عرض الأحد", den:"Sunday special", dar:"عرض يوم الأحد", price:185},
+  {id:19, cat:"deals", en:"Special One", ar:"سبيشيال ون", den:"Special one deal", dar:"عرض سبيشيال ون", price:199},
+  {id:20, cat:"deals", en:"Triple Box", ar:"تربل بوكس", den:"Triple box deal", dar:"عرض تربل بوكس", price:499}
+];
+
+// أسعار مؤقتة (تجريبية) للأصناف اللي سعرها 0. عدّلها هنا بأسعارك الحقيقية.
+const PRICES = {1:110, 2:135, 3:115, 4:105, 5:120, 6:130, 7:115, 8:125, 9:95, 10:145, 11:120, 12:85, 13:90, 14:35, 15:40, 16:55};
+MENU.forEach(m => { if (!m.price) m.price = PRICES[m.id] || 0; });
+
+const UI = {
+  ar: {
+    brand:"مطعمنا", cashierBtn:"الكاشير", langBtn:"English",
+    chooseTable:"اختار رقم الترابيزة", chooseTableSub:"اختار الرقم اللي قدامك عشان نجيبلك المنيو",
+    table:"طاولة", all:"الكل", send:"إرسال الطلب",
+    add:"+ أضف للطلب", na:"السعر غير محدد", currency:"ج.م",
+    needItems:"ضيف أصناف للسلة الأول", done:"تم استلام طلبك", ok:"تمام", orderNo:"رقم الطلب",
+    cTitle:"الكاشير", cLive:"● مباشر", cBack:"← المنيو",
+    sNew:"طلبات جديدة", sPrep:"تحت التحضير", sReady:"جاهزة", sSales:"مبيعات اليوم",
+    fAll:"الكل", new:"جديد", preparing:"تحت التحضير", ready:"جاهز", done2:"مكتمل",
+    start:"بدء التحضير", markReady:"جاهز", markDone:"تم التسليم", del:"حذف",
+    confirmDel:"متأكد إنك عايز تمسح الطلب ده؟", empty2:"مفيش طلبات",
+    pickup:"استلام", delivery:"توصيل", cash:"كاش", card:"فيزا عند الاستلام",
+    total:"الإجمالي", notes:"ملاحظات", locale:"ar-EG",
+    gateTitle:"أدخل الباسورد", gateSub:"Enter password", gateBtn:"دخول / Enter", gateBack:"رجوع", gateErr:"الباسورد غلط / Wrong password"
+  },
+  en: {
+    brand:"Our Restaurant", cashierBtn:"Cashier", langBtn:"عربي",
+    chooseTable:"Choose your table", chooseTableSub:"Pick the number in front of you to see the menu",
+    table:"Table", all:"All", send:"Place order",
+    add:"+ Add to order", na:"Price not set", currency:"EGP",
+    needItems:"Add items to your cart first", done:"Your order has been received", ok:"Got it", orderNo:"Order number",
+    cTitle:"Cashier", cLive:"● Live", cBack:"← Menu",
+    sNew:"New orders", sPrep:"Preparing", sReady:"Ready", sSales:"Today's sales",
+    fAll:"All", new:"New", preparing:"Preparing", ready:"Ready", done2:"Completed",
+    start:"Start preparing", markReady:"Mark ready", markDone:"Picked up / Delivered", del:"Delete",
+    confirmDel:"Delete this order?", empty2:"No orders",
+    pickup:"Pickup", delivery:"Delivery", cash:"Cash", card:"Card on delivery",
+    total:"Total", notes:"Notes", locale:"en-GB",
+    gateTitle:"Enter password", gateSub:"أدخل الباسورد", gateBtn:"Enter / دخول", gateBack:"Back", gateErr:"Wrong password / الباسورد غلط"
+  }
+};
+
+let lang = "ar";
+let cat = "all";
+let cart = {};
+let table = null;
+let view = "table";
+let cFilter = "all";
+let lastSig = "";
+
+try { lang = localStorage.getItem("lang") || "ar"; } catch {}
+
+const $ = id => document.getElementById(id);
+const t = k => UI[lang][k];
+const nm = m => lang === "ar" ? m.ar : m.en;
+const ds = m => lang === "ar" ? m.dar : m.den;
+const catName = c => CATS[c][lang];
+const money = n => `${n} ${t("currency")}`;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- عام ---------- */
+function applyStatic() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  ["langBtn", "langBtnTbl", "langBtnC"].forEach(id => $(id).textContent = t("langBtn"));
+  $("tableBadge").textContent = table ? `${t("table")} ${table} ✎` : "";
+}
+
+function toggleLang() {
+  lang = lang === "ar" ? "en" : "ar";
+  try { localStorage.setItem("lang", lang); } catch {}
+  renderAll();
+  renderCashier(true);
+}
+
+function setView(v) {
+  view = v;
+  $("tableScreen").hidden = v !== "table";
+  $("app").hidden = v !== "menu";
+  $("cashierView").hidden = v !== "cashier";
+  window.scrollTo(0, 0);
+  applyStatic();
+  if (v === "cashier") renderCashier(true);
+}
+
+function renderAll() {
+  applyStatic();
+  renderCats();
+  renderMenu();
+  renderCart();
+}
+
+/* ---------- اختيار الترابيزة ---------- */
+function buildTables() {
+  let html = "";
+  for (let n = 1; n <= 32; n++) {
+    html += `<button class="tbl-btn" style="animation-delay:${n * 22}ms" onclick="pickTable(${n})">${n}</button>`;
+  }
+  $("tableGrid").innerHTML = html;
+}
+
+function pickTable(n) {
+  table = n;
+  const s = $("tableScreen");
+  s.classList.add("leaving");
+  setTimeout(() => {
+    s.classList.remove("leaving");
+    setView("menu");
+    renderAll();
+  }, 400);
+}
+
+function showTables() {
+  setView("table");
+}
+
+/* ---------- المنيو ---------- */
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add("in");
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12 });
+
+function observeCards() {
+  document.querySelectorAll(".item:not(.in)").forEach(el => io.observe(el));
+}
+
+function renderCats() {
+  const keys = ["all", ...Object.keys(CATS)];
+  $("cats").innerHTML = keys.map(k =>
+    `<button class="cat-btn ${k === cat ? "active" : ""}" onclick="setCat('${k}')">${k === "all" ? t("all") : catName(k)}</button>`
+  ).join("");
+}
+
+function setCat(c) {
+  cat = c;
+  renderCats();
+  renderMenu();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function card(m, i) {
+  const priced = m.price > 0;
+  return `
+    <div class="item" style="transition-delay:${Math.min(i, 10) * 60}ms">
+      <div class="head">
+        <h3>${nm(m)}</h3>
+        <span class="price ${priced ? "" : "na"}">${priced ? money(m.price) : t("na")}</span>
+      </div>
+      <p>${ds(m)}</p>
+      <button class="add" ${priced ? `onclick="addToCart(${m.id}, this)"` : "disabled"}>${t("add")}</button>
+    </div>`;
+}
+
+function renderMenu() {
+  const keys = cat === "all" ? Object.keys(CATS) : [cat];
+  let i = 0;
+  $("menu").innerHTML = keys.map(k => {
+    const items = MENU.filter(m => m.cat === k);
+    return `<h2 class="section-title">${catName(k)}</h2>` + items.map(m => card(m, i++)).join("");
+  }).join("");
+  observeCards();
+}
+
+function flyText(btn, text) {
+  const r = btn.getBoundingClientRect();
+  const s = document.createElement("span");
+  s.className = "fly";
+  s.textContent = text;
+  s.style.left = (r.left + r.width / 2) + "px";
+  s.style.top = r.top + "px";
+  document.body.appendChild(s);
+  setTimeout(() => s.remove(), 900);
+}
+
+function addToCart(id, btn) {
+  cart[id] = (cart[id] || 0) + 1;
+  if (btn) {
+    btn.classList.remove("added");
+    void btn.offsetWidth;
+    btn.classList.add("added");
+    flyText(btn, "+1");
+  }
+  renderCart();
+  bumpPill();
+}
+
+function bumpPill() {
+  const p = $("cartPill");
+  p.classList.remove("bump");
+  void p.offsetWidth;
+  p.classList.add("bump");
+}
+
+function goCart() {
+  $("cartEnd").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+/* ---------- السلة ---------- */
+function renderCart() {
+  const count = Object.keys(cart).reduce((s, id) => s + cart[id], 0);
+  $("barText").textContent = `🛒 ${count}`;
+  $("submitBtn").classList.toggle("ready", count > 0);
+}
+
+function show(text) {
+  const m = $("msg");
+  m.textContent = text;
+  m.style.animation = "none";
+  void m.offsetWidth;
+  m.style.animation = "";
+}
+
+function loadOrders() {
+  try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; }
+}
+
+function saveOrders(list) {
+  try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {}
+}
+
+function placeOrder() {
+  if (!Object.keys(cart).length) return show(t("needItems"));
+
+  const items = Object.keys(cart).map(id => {
+    const m = MENU.find(x => x.id == id);
+    return { name_en: m.en, name_ar: m.ar, qty: cart[id], price: m.price };
+  });
+  const total = items.reduce((s, i) => s + i.qty * i.price, 0);
+
+  const order = {
+    id: Date.now().toString().slice(-6),
+    createdAt: new Date().toISOString(),
+    table,
+    payment: "cash",
+    notes: "",
+    items,
+    total,
+    status: "new"
+  };
+
+  const orders = loadOrders();
+  orders.push(order);
+  saveOrders(orders);
+
+  cart = {};
+  $("msg").textContent = "";
+  renderCart();
+  showSuccess(order.id);
+  renderCashier();
+}
+
+function spawnConfetti() {
+  const box = $("confetti");
+  const colors = ["#7a4fb0", "#ffb703", "#ffd9b3", "#ff8fab", "#b68ee0", "#3b1f5c"];
+  let html = "";
+  for (let n = 0; n < 60; n++) {
+    const left = Math.random() * 100;
+    const dur = 2.2 + Math.random() * 1.8;
+    const delay = Math.random() * 0.5;
+    const color = colors[n % colors.length];
+    html += `<i style="left:${left}%;background:${color};animation-duration:${dur}s;animation-delay:${delay}s"></i>`;
+  }
+  box.innerHTML = html;
+  setTimeout(() => { box.innerHTML = ""; }, 4500);
+}
+
+function showSuccess(id) {
+  $("successTitle").textContent = t("done");
+  $("successSub").textContent = `${t("orderNo")}: #${id}`;
+  const s = $("success");
+  s.hidden = false;
+  s.querySelector(".check circle").style.animation = "none";
+  s.querySelector(".check path").style.animation = "none";
+  void s.offsetWidth;
+  s.querySelector(".check circle").style.animation = "";
+  s.querySelector(".check path").style.animation = "";
+  spawnConfetti();
+}
+
+function closeSuccess() {
+  $("success").hidden = true;
+  $("confetti").innerHTML = "";
+}
+
+/* ---------- قفل الكاشير ---------- */
+function openCashier() {
+  let ok = false;
+  try { ok = sessionStorage.getItem(GATE_KEY) === "1"; } catch {}
+  if (ok) return setView("cashier");
+  $("gate").hidden = false;
+  $("gatePass").value = "";
+  $("gateErr").textContent = "";
+  setTimeout(() => $("gatePass").focus(), 50);
+}
+
+function closeGate() {
+  $("gate").hidden = true;
+}
+
+function backToMenu() {
+  setView(table ? "menu" : "table");
+  if (table) renderAll();
+}
+
+$("gateForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if ($("gatePass").value === PASS) {
+    try { sessionStorage.setItem(GATE_KEY, "1"); } catch {}
+    $("gate").hidden = true;
+    setView("cashier");
+  } else {
+    $("gateErr").textContent = t("gateErr");
+    $("gatePass").value = "";
+  }
+});
+
+/* ---------- الكاشير ---------- */
+const STATUS_LABEL = () => ({ new: t("new"), preparing: t("preparing"), ready: t("ready"), done: t("done2") });
+
+function setStatus(id, status) {
+  const list = loadOrders();
+  const o = list.find(x => x.id === id);
+  if (o) { o.status = status; saveOrders(list); renderCashier(true); }
+}
+
+function removeOrder(id) {
+  if (!confirm(t("confirmDel"))) return;
+  saveOrders(loadOrders().filter(x => x.id !== id));
+  renderCashier(true);
+}
+
+function setFilter(f) {
+  cFilter = f;
+  renderCashier(true);
+}
+
+function actionsFor(o) {
+  if (o.status === "new")
+    return `<button class="b-prep" onclick="setStatus('${o.id}','preparing')">${t("start")}</button>`;
+  if (o.status === "preparing")
+    return `<button class="b-ready" onclick="setStatus('${o.id}','ready')">${t("markReady")}</button>`;
+  if (o.status === "ready")
+    return `<button class="b-done" onclick="setStatus('${o.id}','done')">${t("markDone")}</button>`;
+  return "";
+}
+
+function renderCashier(force) {
+  if (view !== "cashier" && !force) return;
+  const sig = JSON.stringify([loadOrders(), cFilter, lang]);
+  if (!force && sig === lastSig) return;
+  lastSig = sig;
+
+  const all = loadOrders().slice().reverse();
+  const count = s => all.filter(o => o.status === s).length;
+  const labels = STATUS_LABEL();
+
+  $("cNew").textContent = count("new");
+  $("cPrep").textContent = count("preparing");
+  $("cReady").textContent = count("ready");
+
+  const today = new Date().toDateString();
+  const sales = all
+    .filter(o => new Date(o.createdAt).toDateString() === today)
+    .reduce((s, o) => s + (o.total || 0), 0);
+  $("cSales").textContent = money(sales);
+
+  $("filters").innerHTML = [
+    ["all", t("fAll")], ["new", t("new")], ["preparing", t("preparing")], ["ready", t("ready")], ["done", t("done2")]
+  ].map(([f, label]) =>
+    `<button class="filter-btn ${f === cFilter ? "active" : ""}" onclick="setFilter('${f}')">${label}</button>`
+  ).join("");
+
+  const list = cFilter === "all" ? all : all.filter(o => o.status === cFilter);
+  if (!list.length) {
+    $("orders").innerHTML = `<div class="empty">${t("empty2")}</div>`;
+    return;
+  }
+
+  $("orders").innerHTML = list.map((o, i) => {
+    const time = new Date(o.createdAt).toLocaleTimeString(t("locale"), { hour: "2-digit", minute: "2-digit" });
+    const payLabel = o.payment === "card" ? t("card") : t("cash");
+    const tableLabel = o.table ? `${t("table")} ${esc(o.table)}` : "—";
+    return `
+    <div class="card ${esc(o.status)}" style="animation-delay:${Math.min(i, 10) * 50}ms">
+      <div class="card-head">
+        <span>#${esc(o.id)}</span>
+        <span class="badge">${labels[o.status] || esc(o.status)}</span>
+      </div>
+      <div class="meta">
+        🪑 ${tableLabel}<br>
+        💳 ${payLabel} · 🕒 ${time}
+        ${o.notes ? `<br>📝 ${esc(o.notes)}` : ""}
+      </div>
+      <div class="items">
+        ${(o.items || []).map(it => {
+          const name = lang === "ar" ? (it.name_ar || it.name) : (it.name_en || it.name);
+          return `<div><span>${esc(it.qty)} × ${esc(name)}</span><span>${money(it.qty * it.price)}</span></div>`;
+        }).join("")}
+      </div>
+      <div class="total">${t("total")}: ${money(o.total || 0)}</div>
+      <div class="card-actions">
+        ${actionsFor(o)}
+        <button class="b-del" onclick="removeOrder('${o.id}')">${t("del")}</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+window.addEventListener("storage", () => renderCashier(true));
+setInterval(() => renderCashier(), 2000);
+
+/* ---------- البداية ---------- */
+buildTables();
+setView("table");
+renderCats();
+renderMenu();
+renderCart();
+</script>
+</body>
+</html>
